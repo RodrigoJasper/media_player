@@ -477,10 +477,29 @@ au.addEventListener("loadedmetadata",function(){
   if(isFinite(au.duration)&&S.loaded){DUR[S.loaded]=au.duration;save("dur",DUR)}
   tick();
 });
+function explain(e){
+  var m=(e&&e.message)||"";
+  if(m==="auth")return "Sua sessão expirou. Toque em Entrar e tente de novo.";
+  if(/http 403/.test(m))return "O Google negou o acesso ao arquivo (erro 403). A escola pode estar bloqueando o download.";
+  if(/http 404/.test(m))return "Arquivo não encontrado no Drive (erro 404). Atualize a biblioteca.";
+  if(/http /.test(m))return "O Drive recusou o arquivo ("+m+").";
+  return "Falha ao baixar a música. Confira a conexão e tente de novo.";
+}
+function playBlob(id,startAt){
+  toast("Baixando a música…");
+  dfetch(API+"/"+id+"?alt=media&supportsAllDrives=true").then(function(r){return r.blob()}).then(function(b){
+    if(S.loaded!==id)return;
+    if(S.blobUrl)URL.revokeObjectURL(S.blobUrl);
+    S.blobUrl=URL.createObjectURL(b);S.startAt=startAt||0;
+    au.src=S.blobUrl;
+    var p=au.play();if(p&&p.catch)p.catch(function(){});
+  }).catch(function(e){S.play=false;renderPlayState();toast(explain(e))});
+}
 au.addEventListener("error",function(){
-  if(!S.loaded||!au.getAttribute("src"))return;
-  if(S.retryId!==S.loaded){S.retryId=S.loaded;loadAndPlay(au.currentTime||0)}
-  else{S.play=false;renderPlayState();toast("Não consegui tocar esta faixa. Confira o formato e a permissão do arquivo.")}
+  var src=au.getAttribute("src");
+  if(!S.loaded||!src)return;
+  if(src.indexOf("blob:")===0){S.play=false;renderPlayState();toast("O navegador não conseguiu tocar este formato de arquivo. Tente converter para mp3 ou m4a.");return}
+  playBlob(S.loaded,au.currentTime||0);
 });
 if("mediaSession" in navigator){
   var ms=navigator.mediaSession;
