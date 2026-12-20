@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Média Player</title>
+<meta name="theme-color" content="#0d2257">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Média Player">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--line:#1c3a85;--acc:#5b95ff;--mute:#8fa6d8;--ink:#14316f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0d2257;color:#fff;font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.35;padding:calc(6px + env(safe-area-inset-top,0px)) 6px calc(6px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #ffd84a;outline-offset:2px}
+svg{display:block;fill:currentColor}
+.win{width:100%;flex:none;height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;border-radius:18px;background:linear-gradient(#b4c8f3,#86a3dd);border:1px solid #6c8ad0;box-shadow:0 8px 30px rgba(0,0,0,.55);overflow:hidden}
+.win.min{height:auto;margin-top:auto}
+.win.min .title,.win.min .main{display:none}
+.win.min .bar{margin-top:6px}
+.title{display:flex;align-items:center;gap:10px;padding:10px 10px 8px;background:linear-gradient(#cddcf8,#92aee6)}
+.flag{flex:none;width:36px;height:36px}
+.title b{flex:1;font-size:22px;font-weight:600;color:#fff;text-shadow:0 1px 3px #1b3c8a;white-space:nowrap}
+.wb{display:flex;gap:4px}
+.wb button{width:36px;height:32px;border-radius:6px;border:1px solid #5d7cc4;background:linear-gradient(#f1f6ff,#9db8ea);display:grid;place-items:center;color:var(--ink);font-weight:700;font-size:18px;line-height:1;box-shadow:inset 0 1px 0 #fff}
+.wbm{display:none}
+.win.min .wbm{display:flex}
+.wbm button{width:32px;height:28px;font-size:16px}
+.main{flex:1;min-height:0;display:flex;gap:6px;padding:0 6px 6px}
+.side{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 5px;border-radius:14px 0 0 14px;background:linear-gradient(#eef3ff,#a9bfee);overflow-y:auto}
+.side button{flex:none;width:50px;height:50px;border-radius:6px;display:grid;place-items:center;color:var(--ink);border:1px solid transparent}
+.side button svg{width:28px;height:28px}
+.side button[aria-current="page"]{background:linear-gradient(#a6c6fb,#78a3f2);border-color:#5a86d8;color:#1550c8}
+.side .logo{margin-top:auto;flex:none;width:34px;height:34px}
+.panel{flex:1;min-width:0;overflow-y:auto;border-radius:0 14px 14px 0;border:2px solid #2a4a9c;background:linear-gradient(#071538,#040c24)}
+.hero{position:relative;height:290px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,rgba(50,100,220,.5),transparent 65%)}
+.hero.small{height:230px}
+.ring{position:absolute;left:50%;top:6px;width:290px;height:150px;margin-left:-145px;border-radius:50%;border:2px solid rgba(130,170,255,.28);background:radial-gradient(ellipse,rgba(60,110,230,.25),transparent 70%);transform:rotate(-12deg)}
+.art{position:absolute;left:50%;top:22px;width:150px;height:150px;margin-left:-75px;border-radius:8px;display:grid;place-items:center;font-size:64px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.3);box-shadow:0 0 36px rgba(90,150,255,.55)}
+.hero svg.nt{position:absolute;top:12px;left:50%;margin-left:-44px;width:88px;height:110px}
+.ht{position:absolute;left:14px;right:14px;bottom:14px}
+.ht h1{margin:0;font-size:26px;font-weight:700;line-height:1.15}
+.ht p{margin:2px 0 0;color:#b4c4ea;font-size:15px}
+.sh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#0b1f52,#081a45);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.orb{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 35% 30%,#9cc2ff,#2c5fd0 60%,#143a96)}
+.orb svg{width:14px;height:14px}
+.sh b{flex:1;font-size:18px}
+.sec{padding:6px 8px 10px}
+.cov{display:grid;place-items:center;border-radius:5px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 6px;border-radius:6px}
+.row:hover{background:rgba(91,149,255,.12)}
+.row.on{background:rgba(91,149,255,.24)}
+.row.on .t{color:#a8cbff}
+.row .cov{flex:none;width:44px;height:44px;font-size:17px}
+.no{flex:none;width:26px;text-align:center;color:var(--mute);font-variant-numeric:tabular-nums}
+.info{flex:1;min-width:0}
+.d{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.pad{padding:14px 12px}
+.pad h2{margin:0 0 2px;font-size:22px}
+.pad h3{margin:18px 0 4px;font-size:16px;color:#b4c4ea}
+.sub{margin:0 0 10px;color:var(--mute);font-size:14px}
+.empty{padding:22px 6px;color:var(--mute);text-align:center;font-size:14px}
+.search{width:100%;margin:6px 0 10px;padding:11px 12px;border-radius:6px;border:1px solid #3a5cb8;background:#0b1e52;color:#fff;font:inherit}
+.search::placeholder{color:#7f93c4}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chip{flex:none;padding:7px 13px;border-radius:999px;border:1px solid #3a5cb8;background:#0b1e52;font-size:14px;color:#c5d3f3}
+.chip[aria-pressed="true"]{background:linear-gradient(#a6c6fb,#5a8be8);color:#08153a;font-weight:600;border-color:#8db6fa}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 10px}
+.grid .alb{text-align:left;min-width:0}
+.grid .cov{width:100%;aspect-ratio:1;font-size:52px}
+.grid .t{margin-top:5px;font-size:15px}
+.back{color:var(--acc);margin:0 0 10px;font-size:15px}
+.ahead{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px}
+.ahead .cov{width:100px;height:100px;font-size:42px;flex:none}
+.ahead h2{font-size:20px;line-height:1.15}
+.xp{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:10px 16px;border-radius:7px;border:1px solid #5a86d8;background:linear-gradient(#f1f6ff,#9bb6ea);color:var(--ink);font-weight:600;font-size:15px}
+.xp svg{width:18px;height:18px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#3a2a0a;color:#ffd98a;font-size:14px}
+.banner .xp{margin:0;padding:6px 12px}
+.msg{margin:10px 0 0;color:#b4c4ea;font-size:14px}
+.bar{flex:none;margin:0 6px 6px;padding:10px 12px 12px;border-radius:18px;background:linear-gradient(#eef4ff,#a9bff0);border:1px solid #6c8ad0}
+.np{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-bottom:4px}
+.np .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.np .tm{font-variant-numeric:tabular-nums;font-size:13px}
+.hb{flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--ink)}
+.hb svg{width:24px;height:24px}
+.hb.on{color:#d6264a}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;border:1px solid #7f9bd1;background:linear-gradient(to right,#37b24d var(--p),#d3e0fa var(--p))}
+input[type=range]::-moz-range-track{height:10px;border-radius:6px;border:1px solid #7f9bd1;background:linear-gradient(to right,#37b24d var(--p),#d3e0fa var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;border:1px solid #5d7cc4;background:radial-gradient(circle at 35% 30%,#fff,#9db8ea);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:1px solid #5d7cc4;background:radial-gradient(circle at 35% 30%,#fff,#9db8ea)}
+.vol::-webkit-slider-runnable-track{background:linear-gradient(to right,#2f6fe0 var(--p),#d3e0fa var(--p))}
+.vol::-moz-range-track{background:linear-gradient(to right,#2f6fe0 var(--p),#d3e0fa var(--p))}
+.vol::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#8fb6ff,#1f55c8)}
+.vol::-moz-range-thumb{background:radial-gradient(circle at 35% 30%,#8fb6ff,#1f55c8)}
+.ctl{display:flex;align-items:center;gap:5px;margin-top:8px}
+.g{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#1f4fb8;border:2px solid #7f9bd1;background:linear-gradient(#fff,#b4caf2);box-shadow:0 1px 3px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.6)}
+.g svg{width:22px;height:22px}
+.g.big{width:68px;height:68px;border-width:3px}
+.g.big svg{width:34px;height:34px}
+.g.v{width:42px;height:42px}
+.sp{flex:none;width:1px;align-self:stretch;background:#8fa7d8;margin:6px 4px}
+.vol{flex:1;min-width:40px}
+.closed{position:fixed;inset:0;z-index:20;background:#0d2257;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+.closed[hidden]{display:none}
+.closed p{margin:0;color:#b4c4ea}
+.closed .xp{margin:0;padding:12px 22px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:calc(190px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:10px;background:#0b1e52;border:1px solid #3a5cb8;color:#fff;font-size:14px;z-index:30;text-align:center}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="title">
+    <svg class="flag" viewBox="0 0 36 36"><defs><radialGradient id="o" cx=".35" cy=".3"><stop offset="0" stop-color="#d6e6ff"/><stop offset="1" stop-color="#4a74d0"/></radialGradient></defs><circle cx="18" cy="18" r="17" fill="url(#o)" stroke="#5d7cc4"/><path d="M8 11q5-3 9 0v7q-4-3-9 0z" fill="#f25022"/><path d="M19 11q5 3 9 0v7q-4 3-9 0z" fill="#7fba00"/><path d="M8 20q5-3 9 0v7q-4-3-9 0z" fill="#00a4ef"/><path d="M19 20q5 3 9 0v7q-4 3-9 0z" fill="#ffb900"/></svg>
+    <b>Média Player</b>
+    <div class="wb"><button id="btnMin" aria-label="Minimizar" title="Minimizar">_</button><button id="btnMax" aria-label="Maximizar" title="Maximizar">□</button><button id="btnClose" aria-label="Fechar" title="Fechar">×</button></div>
+  </div>
+  <div class="main">
+    <nav class="side" id="nav" aria-label="Menu">
+      <button data-v="home" aria-label="Início" title="Início"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <button data-v="search" aria-label="Buscar" title="Buscar"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+      <button data-v="lib" aria-label="Biblioteca" title="Biblioteca"><svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg></button>
+      <button data-v="fav" aria-label="Favoritos" title="Favoritos"><svg viewBox="0 0 24 24"><path d="m12 17.3 6.2 3.7-1.6-7 5.4-4.7-7.2-.6L12 2 9.2 8.7 2 9.3l5.4 4.7-1.6 7z"/></svg></button>
+      <button data-v="set" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 9q6-4 11 0v8q-5-4-11 0z" fill="#f25022"/><path d="M19 9q6 4 12 0v8q-6 4-12 0z" fill="#7fba00"/><path d="M5 20q6-4 11 0v8q-5-4-11 0z" fill="#00a4ef"/><path d="M19 20q6 4 12 0v8q-6 4-12 0z" fill="#ffb900"/></svg>
+    </nav>
+    <main class="panel" id="panel"></main>
+  </div>
+  <div class="bar">
+    <div class="np"><span class="n" id="nn">Nenhuma música tocando</span><button class="hb" id="heart" aria-label="Favoritar" hidden></button><span class="tm" id="tm">0:00 / 0:00</span><span class="wb wbm"><button id="rest" aria-label="Maximizar" title="Maximizar">□</button><button id="cls2" aria-label="Fechar" title="Fechar">×</button></span></div>
+    <input type="range" id="seek" min="0" max="100" value="0" step="1" aria-label="Posição da música" disabled>
+    <div class="ctl">
+      <button class="g" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 6v12z"/></svg></button>
+      <button class="g big" id="play" aria-label="Tocar ou pausar"></button>
+      <button class="g" id="next" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+      <button class="g" id="stop" aria-label="Parar"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+      <div class="sp"></div>
+      <span class="g v" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg></span>
+      <input class="vol" type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
+    </div>
+  </div>
+</div>
+<div class="closed" id="closed" hidden>
+  <p>O Média Player foi fechado.</p>
+  <button class="xp" id="reopen">Abrir Média Player</button>
+</div>
+<div class="toast" id="toast" hidden></div>
+<audio id="au" preload="auto"></audio>
+
+<script src="config.js"></script>
+<script>
+/* Pasta no Drive: Artista / Álbum / arquivos de música (+ cover.jpg opcional no álbum) */
+var CFG=window.MP_CONFIG||{};
+var CID=(CFG.CLIENT_ID&&CFG.CLIENT_ID.indexOf("COLE_AQUI")<0)?CFG.CLIENT_ID:"";
+var SCOPE="https://www.googleapis.com/auth/drive.readonly";
+var API="https://www.googleapis.com/drive/v3/files";
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function load(k,d){try{var v=localStorage.getItem("mp_"+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem("mp_"+k,JSON.stringify(v))}catch(e){}}
+function fmt(s){if(!isFinite(s)||s<0)s=0;s=Math.floor(s);return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+var tt;function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},3500)}
+
+var LIB=load("lib",null),TK=load("tk",null),DUR=load("dur",{});
+var S={view:"home",alb:null,artist:"Todos",q:"",lastRes:[],queue:[],cur:-1,play:false,busy:false,msg:"",
+  recent:load("recent",[]),fav:load("fav",[]),folder:load("folder",""),last:load("last",null)};
+var BY={},ARTISTS=["Todos"],COVERS={};
+var au=$("au");
+
+function index(){
+  BY={};ARTISTS=["Todos"];if(!LIB)return;
+  LIB.tracks.forEach(function(t,i){BY[t.id]=i});
+  LIB.albums.forEach(function(a){if(ARTISTS.indexOf(a.ar)<0)ARTISTS.push(a.ar)});
+}
+function idxs(ids){return ids.map(function(id){return BY[id]}).filter(function(i){return i!==undefined})}
+function initCur(){
+  if(!LIB||!LIB.tracks.length){S.cur=-1;S.queue=[];return}
+  var i=S.last!==null?BY[S.last]:undefined;
+  if(i===undefined){var r=idxs(S.recent);i=r.length?r[0]:0}
+  S.cur=i;S.queue=LIB.albums[LIB.tracks[i].al].ids.slice();
+}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function grad(al){var h=hue(al.t+al.ar);return "linear-gradient(135deg,hsl("+h+",65%,52%),hsl("+(h+40)+",70%,30%))"}
+function cover(al){
+  var u=al.cover&&COVERS[al.cover];
+  return '<div class="cov" data-cf="'+esc(al.cover||"")+'" style="background:'+(u?'url('+u+') center/cover':grad(al))+'">'+(u?'':esc(al.t.charAt(0)))+'</div>';
+}
+function updateCover(fid){
+  var u=COVERS[fid];if(!u)return;
+  [].forEach.call(document.querySelectorAll('[data-cf]'),function(el){
+    if(el.getAttribute("data-cf")===fid){el.style.background="url("+u+") center/cover";el.textContent=""}
+  });
+}
+
+/* ---------- Login Google ---------- */
+var TC=null,waiters=[];
+function tokenNow(){return TK&&Date.now()<TK.exp?TK.t:null}
+function flush(ok,v){var w=waiters;waiters=[];w.forEach(function(f){ok?f.res(v):f.rej(v)})}
+function onTok(r){
+  if(r&&r.access_token){TK={t:r.access_token,exp:Date.now()+(r.expires_in-120)*1000};save("tk",TK);flush(true,TK.t)}
+  else flush(false,new Error("auth"));
+}
+function onTokErr(e){flush(false,new Error("auth"));toast("Não deu para entrar. Toque em Entrar e tente de novo.")}
+function getToken(){
+  var t=tokenNow();if(t)return Promise.resolve(t);
+  return new Promise(function(res,rej){
+    if(!CID){rej(new Error("cfg"));return}
+    if(!(window.google&&google.accounts&&google.accounts.oauth2)){rej(new Error("gsi"));return}
+    var first=!waiters.length;
+    waiters.push({res:res,rej:rej});
+    if(!TC)TC=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,callback:onTok,error_callback:onTokErr});
+    if(first)TC.requestAccessToken({prompt:""});
+  });
+}
+function doLogin(){
+  if(!CID){toast("Falta o Client ID no arquivo config.js.");return}
+  getToken().then(function(){render();if(S.folder&&(!LIB||old()))sync();else loadCovers()}).catch(function(e){if(e.message==="gsi")toast("Sem conexão com o Google. Tente de novo.")});
+}
+function old(){return !LIB||Date.now()-LIB.ts>12*3600*1000}
+function signOut(){
+  var t=tokenNow();
+  try{if(t&&window.google)google.accounts.oauth2.revoke(t,function(){})}catch(e){}
+  TK=null;save("tk",null);au.pause();toast("Você saiu da conta.");render();
+}
+function dfetch(url){
+  return getToken().then(function(t){return fetch(url,{headers:{Authorization:"Bearer "+t}})}).then(function(r){
+    if(r.status===401){TK=null;save("tk",null);throw new Error("auth")}
+    if(!r.ok)throw new Error("http "+r.status);
+    return r;
+  });
+}
+
+/* ---------- Leitura da pasta do Drive ---------- */
+function listFolder(id){
+  var out=[];
+  function page(tok){
+    var u=API+"?q="+encodeURIComponent("'"+id+"' in parents and trashed=false")+"&fields="+encodeURIComponent("nextPageToken,files(id,name,mimeType,size)")+"&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true"+(tok?"&pageToken="+encodeURIComponent(tok):"");
+    return dfetch(u).then(function(r){return r.json()}).then(function(j){out=out.concat(j.files||[]);return j.nextPageToken?page(j.nextPageToken):out});
+  }
+  return page();
+}
+var isFolder=function(f){return f.mimeType==="application/vnd.google-apps.folder"};
+var isAudio=function(f){return /^audio\//.test(f.mimeType)||/\.(mp3|m4a|aac|flac|ogg|opus|wav)$/i.test(f.name)};
+var isImg=function(f){return /^image\//.test(f.mimeType)&&(+f.size||0)<4000000};
+function clean(n){return n.replace(/\.[a-z0-9]{2,4}$/i,"").replace(/^\s*\d{1,3}\s*[-._)]\s*/,"").replace(/_/g," ").trim()||n}
+function pickCover(files){
+  var im=files.filter(isImg);if(!im.length)return null;
+  var pref=im.filter(function(f){return /^(cover|folder|capa|front|album)/i.test(f.name)});
+  return (pref[0]||im[0]).id;
+}
+function sync(){
+  if(!S.folder){toast("Escolha a pasta em Configurações.");return}
+  S.busy=true;S.msg="Lendo sua pasta do Drive…";render();
+  var groups=[];
+  listFolder(S.folder).then(function(root){
+    var rootAudio=root.filter(isAudio);
+    var tasks=root.filter(isFolder).map(function(af){
+      return listFolder(af.id).then(function(items){
+        var subs=items.filter(isFolder);
+        return Promise.all(subs.map(function(sf){return listFolder(sf.id).then(function(files){return{ar:af.name,t:sf.name,files:files}})})).then(function(list){
+          if(items.some(isAudio))list.push({ar:af.name,t:"Avulsas",files:items});
+          return list;
+        });
+      });
+    });
+    return Promise.all(tasks).then(function(res){
+      res.forEach(function(l){groups=groups.concat(l)});
+      if(rootAudio.length)groups.push({ar:"Sem artista",t:"Músicas soltas",files:root});
+    });
+  }).then(function(){
+    var albums=[],tracks=[];
+    groups.sort(function(a,b){return a.ar.localeCompare(b.ar,"pt")||a.t.localeCompare(b.t,"pt")});
+    groups.forEach(function(g){
+      var au_=g.files.filter(isAudio);if(!au_.length)return;
+      au_.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})});
+      var al={id:albums.length,t:g.t,ar:g.ar,cover:pickCover(g.files),ids:[]};
+      au_.forEach(function(f,j){tracks.push({id:f.id,n:clean(f.name),no:j+1,al:al.id});al.ids.push(tracks.length-1)});
+      albums.push(al);
+    });
+    LIB={albums:albums,tracks:tracks,ts:Date.now()};save("lib",LIB);
+    index();
+    S.recent=S.recent.filter(function(id){return BY[id]!==undefined});S.fav=S.fav.filter(function(id){return BY[id]!==undefined});
+    save("recent",S.recent);save("fav",S.fav);
+    if(S.cur<0||!tracks[S.cur]||au.paused)initCur();
+    S.busy=false;S.msg=tracks.length?"":"Não achei músicas nessa pasta. Organize em Artista / Álbum / arquivos.";
+    render();renderPlayer();tick();loadCovers();
+  }).catch(function(e){
+    S.busy=false;
+    S.msg=e.message==="auth"?"Sua sessão expirou. Toque em Entrar.":"Não consegui ler a pasta. Confira o link e se a sua conta tem acesso a ela.";
+    render();
+  });
+}
+function loadCovers(){
+  if(!LIB||!tokenNow())return;
+  var todo=LIB.albums.filter(function(a){return a.cover&&!(a.cover in COVERS)});
+  function next(){
+    var a=todo.shift();if(!a)return;
+    COVERS[a.cover]=0;
+    dfetch(API+"/"+a.cover+"?alt=media&supportsAllDrives=true").then(function(r){return r.blob()}).then(function(b){
+      COVERS[a.cover]=URL.createObjectURL(b);updateCover(a.cover);
+      if(S.cur>=0&&LIB.albums[LIB.tracks[S.cur].al].cover===a.cover)setMeta();
+    }).catch(function(){}).then(next);
+  }
+  next();next();next();
+}
+function parseFolder(v){
+  v=v.trim();
+  var m=v.match(/\/folders\/([a-zA-Z0-9_-]+)/)||v.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return m?m[1]:(/^[a-zA-Z0-9_-]{10,}$/.test(v)?v:"");
+}
+
+/* ---------- Telas ---------- */
+var IC={
+ play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+ heart:'<svg viewBox="0 0 24 24"><path d="M12 20.5 4.2 12.9a4.7 4.7 0 0 1 6.6-6.7l1.2 1.2 1.2-1.2a4.7 4.7 0 0 1 6.6 6.7zm0-2.8 6.4-6.2a2.7 2.7 0 0 0-3.8-3.8L12 10.2 9.4 7.7a2.7 2.7 0 0 0-3.8 3.8z"/></svg>',
+ heartOn:'<svg viewBox="0 0 24 24"><path d="M12 20.5 4.2 12.9a4.7 4.7 0 0 1 6.6-6.7l1.2 1.2 1.2-1.2a4.7 4.7 0 0 1 6.6 6.7z"/></svg>'
+};
+var NOTE='<svg class="nt" viewBox="0 0 120 150"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef4ff"/><stop offset=".5" stop-color="#7f9fe0"/><stop offset="1" stop-color="#2f4f9e"/></linearGradient></defs><path d="M66 104V16l8-2v90z" fill="url(#g)"/><path d="M74 14c26 6 42 22 34 56-4-18-18-30-34-36z" fill="url(#g)"/><ellipse cx="46" cy="112" rx="30" ry="21" transform="rotate(-20 46 112)" fill="url(#g)" stroke="#cfe0ff" stroke-width="1.5"/></svg>';
+function head(t){return '<div class="sh"><span class="orb">'+IC.play+'</span><b>'+t+'</b></div>'}
+function trackRow(i,numbered,ctx){
+  var x=LIB.tracks[i],al=LIB.albums[x.al],d=DUR[x.id];
+  return '<button class="row'+(i===S.cur?' on':'')+'" data-act="play" data-ctx="'+ctx+'" data-i="'+i+'">'+
+    (numbered?'<span class="no">'+x.no+'</span>':cover(al))+
+    '<div class="info"><div class="t">'+esc(x.n)+'</div><div class="a">'+esc(numbered?al.ar:al.ar+' · '+al.t)+'</div></div>'+(d?'<span class="d">'+fmt(d)+'</span>':'')+'</button>';
+}
+function list(ids,numbered,ctx,emptyMsg){
+  return ids.length?ids.map(function(i){return trackRow(i,numbered,ctx)}).join(""):'<div class="empty">'+emptyMsg+'</div>';
+}
+function viewWelcome(){
+  var body;
+  if(!CID)body='<p class="msg">Falta configurar o Client ID do Google no arquivo <b>config.js</b>. O passo a passo está no README.</p>';
+  else if(!tokenNow())body='<p class="msg">Entre com a sua conta Google para ler a pasta de músicas do Drive.</p><button class="xp" data-act="login">Entrar com o Google</button>';
+  else if(!S.folder)body='<p class="msg">Agora escolha a pasta de músicas do Drive.</p><button class="xp" data-act="settings">Abrir configurações</button>';
+  else if(S.busy)body='<p class="msg">'+esc(S.msg)+'</p>';
+  else body='<p class="msg">'+esc(S.msg||"Sua biblioteca ainda não foi lida.")+'</p><button class="xp" data-act="sync">Ler biblioteca</button>';
+  return '<div class="hero small"><div class="ring"></div>'+NOTE+'<div class="ht"><h1>Bem-vindo!</h1><p>Toque as músicas da sua pasta do Google Drive.</p></div></div><div class="pad">'+body+'</div>';
+}
+function viewHome(){
+  if(!LIB||!LIB.tracks.length||S.cur<0)return viewWelcome();
+  var x=LIB.tracks[S.cur],al=LIB.albums[x.al];
+  var u=al.cover&&COVERS[al.cover];
+  var banner=(CID&&!tokenNow())?'<div class="banner">Sua sessão expirou. <button class="xp" data-act="login">Entrar</button></div>':'';
+  return banner+'<div class="hero"><div class="ring"></div><div class="art" data-cf="'+esc(al.cover||"")+'" style="background:'+(u?'url('+u+') center/cover':grad(al))+'">'+(u?'':esc(al.t.charAt(0)))+'</div>'+
+    '<div class="ht"><h1>'+esc(x.n)+'</h1><p>'+esc(al.ar+' · '+al.t)+'</p></div></div>'+
+    head("Fila de reprodução")+'<div class="sec">'+list(S.queue,false,"queue","Escolha uma música ou um álbum para montar a fila.")+'</div>'+
+    head("Últimas ouvidas")+'<div class="sec">'+list(idxs(S.recent),false,"recent","Nada por aqui ainda. Toque uma música e ela aparece aqui.")+'</div>';
+}
+function noLib(){return '<div class="pad"><div class="empty">Sua biblioteca está vazia. Entre com o Google e escolha a pasta em Configurações.</div></div>'}
+function viewSearch(){
+  if(!LIB)return noLib();
+  var q=S.q.toLowerCase().trim(),res=[];
+  if(q){LIB.tracks.forEach(function(x,i){var al=LIB.albums[x.al];if((x.n+" "+al.ar+" "+al.t).toLowerCase().indexOf(q)>-1)res.push(i)});res=res.slice(0,100)}
+  S.lastRes=res;
+  return '<div class="pad"><h2>Buscar</h2><input class="search" id="q" type="search" placeholder="Música, álbum ou artista" aria-label="Buscar" value="'+esc(S.q)+'">'+
+    (q?list(res,false,"search","Nada encontrado. Confira a escrita ou tente outro nome."):'<div class="empty">Digite o nome de uma música, álbum ou artista.</div>')+'</div>';
+}
+function viewLib(){
+  if(!LIB)return noLib();
+  var l=LIB.albums.filter(function(al){return S.artist==="Todos"||al.ar===S.artist});
+  return '<div class="pad"><h2>Biblioteca</h2><p class="sub">'+LIB.albums.length+' álbuns de '+(ARTISTS.length-1)+' artistas</p>'+
+    '<div class="chips" role="group" aria-label="Artistas">'+ARTISTS.map(function(a){return '<button class="chip" data-act="chip" data-a="'+esc(a)+'" aria-pressed="'+(a===S.artist)+'">'+esc(a)+'</button>'}).join("")+'</div>'+
+    '<div class="grid">'+l.map(function(al){return '<button class="alb" data-act="alb" data-id="'+al.id+'">'+cover(al)+'<div class="t">'+esc(al.t)+'</div><div class="a">'+esc(al.ar)+'</div></button>'}).join("")+'</div></div>';
+}
+function viewAlbum(){
+  var al=LIB&&LIB.albums[S.alb];if(!al){S.view="lib";return viewLib()}
+  return '<div class="pad"><button class="back" data-act="back">‹ Biblioteca</button><div class="ahead">'+cover(al)+'<div style="min-width:0"><h2>'+esc(al.t)+'</h2><div class="a">'+esc(al.ar)+'</div><button class="xp" data-act="playalb">'+IC.play+'Tocar álbum</button></div></div>'+list(al.ids,true,"album","")+'</div>';
+}
+function viewFav(){
+  if(!LIB)return noLib();
+  var f=idxs(S.fav);
+  return '<div class="pad"><h2>Favoritos</h2><p class="sub">'+f.length+(f.length===1?' música':' músicas')+'</p>'+list(f,false,"fav","Toque no coração da música que está tocando para ela aparecer aqui.")+'</div>';
+}
+function viewSet(){
+  var on=!!tokenNow();
+  var st=LIB?LIB.albums.length+' álbuns, '+LIB.tracks.length+' músicas. Atualizada em '+new Date(LIB.ts).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+'.':'Ainda não foi lida.';
+  return '<div class="pad"><h2>Configurações</h2>'+
+    '<h3>Conta</h3><p class="sub">'+(on?'Conectado ao Google Drive.':'Desconectado.')+'</p>'+
+    (on?'<button class="xp" data-act="signout">Sair</button>':'<button class="xp" data-act="login">Entrar com o Google</button>')+
+    '<h3>Pasta de músicas</h3><p class="sub">Cole o link da pasta principal do Drive (a que tem as pastas dos artistas).</p>'+
+    '<input class="search" id="folder" placeholder="https://drive.google.com/drive/folders/…" value="'+esc(S.folder)+'" aria-label="Link da pasta">'+
+    '<button class="xp" data-act="savefolder">Salvar e ler</button>'+
+    '<h3>Biblioteca</h3><p class="sub">'+esc(st)+'</p><button class="xp" data-act="sync">Atualizar biblioteca</button>'+
+    (S.msg?'<p class="msg">'+esc(S.msg)+'</p>':'')+'</div>';
+}
+var V={home:viewHome,search:viewSearch,lib:viewLib,album:viewAlbum,fav:viewFav,set:viewSet};
+function render(keepFocus){
+  $("panel").innerHTML=V[S.view]();
+  var cur=S.view==="album"?"lib":S.view;
+  [].forEach.call($("nav").querySelectorAll("button"),function(b){if(b.dataset.v===cur)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  if(keepFocus&&$("q")){var q=$("q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+
+/* ---------- Player ---------- */
+function renderPlayer(){
+  if(S.cur<0||!LIB){$("nn").textContent="Nenhuma música tocando";$("heart").hidden=true;$("seek").disabled=true;renderPlayState();return}
+  var x=LIB.tracks[S.cur];
+  $("nn").textContent=x.n+" — "+LIB.albums[x.al].ar;
+  $("seek").disabled=false;
+  var f=S.fav.indexOf(x.id)>-1;
+  $("heart").hidden=false;$("heart").innerHTML=f?IC.heartOn:IC.heart;$("heart").className="hb"+(f?" on":"");
+  renderPlayState();
+}
+function renderPlayState(){
+  $("play").innerHTML=S.play?IC.pause:IC.play;
+  if("mediaSession" in navigator)navigator.mediaSession.playbackState=S.play?"playing":"paused";
+}
+function loadedHere(){return S.cur>=0&&S.loaded===LIB.tracks[S.cur].id&&au.getAttribute("src")}
+function tick(){
+  if(S.cur<0||!LIB)return;
+  var id=LIB.tracks[S.cur].id,here=loadedHere();
+  var d=here&&isFinite(au.duration)?au.duration:(DUR[id]||0),c=here?au.currentTime:0;
+  $("seek").max=d||100;$("seek").value=c;
+  $("seek").style.setProperty("--p",(d?c/d*100:0)+"%");
+  $("tm").textContent=fmt(c)+" / "+(d?fmt(d):"–:––");
+  if(here&&d&&"mediaSession" in navigator&&navigator.mediaSession.setPositionState&&Math.floor(c)!==S.lastPos){
+    S.lastPos=Math.floor(c);
+    try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(c,d),playbackRate:1})}catch(e){}
+  }
+}
+function setMeta(){
+  if(!("mediaSession" in navigator)||S.cur<0||!window.MediaMetadata)return;
+  var x=LIB.tracks[S.cur],al=LIB.albums[x.al],u=al.cover&&COVERS[al.cover];
+  navigator.mediaSession.metadata=new MediaMetadata({title:x.n,artist:al.ar,album:al.t,
+    artwork:u?[{src:u,sizes:"512x512"}]:[{src:"icon-512.png",sizes:"512x512",type:"image/png"}]});
+}
+function loadAndPlay(startAt){
+  if(S.cur<0)return;
+  var tr=LIB.tracks[S.cur];
+  function start(t){
+    S.loaded=tr.id;S.startAt=startAt||0;
+    au.src=API+"/"+tr.id+"?alt=media&supportsAllDrives=true&access_token="+encodeURIComponent(t);
+    var p=au.play();
+    if(p&&p.catch)p.catch(function(e){if(e&&e.name==="NotAllowedError"){S.play=false;renderPlayState()}});
+    setMeta();tick();
+  }
+  var t=tokenNow();
+  if(t)start(t);
+  else getToken().then(start).catch(function(){toast("Entre com o Google para tocar as músicas.");S.play=false;renderPlayState();render()});
+}
+function playTrack(i,queue){
+  var id=LIB.tracks[i].id;
+  S.cur=i;if(queue)S.queue=queue.slice();
+  S.recent=[id].concat(S.recent.filter(function(r){return r!==id})).slice(0,12);save("recent",S.recent);
+  S.last=id;save("last",id);S.retryId=null;
+  renderPlayer();render();loadAndPlay(0);
+}
+function step(d){
+  if(S.cur<0)return;
+  var q=S.queue.length?S.queue:LIB.tracks.map(function(x,i){return i});
+  var p=q.indexOf(S.cur);
+  playTrack(q[(p+d+q.length)%q.length]);
+}
+function togglePlay(){
+  if(S.cur<0){toast("Escolha a pasta de músicas em Configurações.");return}
+  if(!loadedHere()){loadAndPlay(0);return}
+  if(au.paused){var t=tokenNow();if(!t){loadAndPlay(au.currentTime);return}au.play()}else au.pause();
+}
+au.addEventListener("play",function(){S.play=true;renderPlayState()});
+au.addEventListener("pause",function(){S.play=false;renderPlayState()});
+au.addEventListener("playing",function(){S.retryId=null;tick()});
+au.addEventListener("waiting",function(){$("tm").textContent="Carregando…"});
+au.addEventListener("timeupdate",tick);
+au.addEventListener("ended",function(){step(1)});
+au.addEventListener("loadedmetadata",function(){
+  if(S.startAt){au.currentTime=S.startAt;S.startAt=0}
+  if(isFinite(au.duration)&&S.loaded){DUR[S.loaded]=au.duration;save("dur",DUR)}
+  tick();
+});
+au.addEventListener("error",function(){
+  if(!S.loaded||!au.getAttribute("src"))return;
+  if(S.retryId!==S.loaded){S.retryId=S.loaded;loadAndPlay(au.currentTime||0)}
+  else{S.play=false;renderPlayState();toast("Não consegui tocar esta faixa. Confira o formato e a permissão do arquivo.")}
+});
+if("mediaSession" in navigator){
+  var ms=navigator.mediaSession;
+  function h(a,f){try{ms.setActionHandler(a,f)}catch(e){}}
+  h("play",togglePlay);h("pause",function(){au.pause()});
+  h("previoustrack",function(){step(-1)});h("nexttrack",function(){step(1)});
+  h("seekto",function(d){if(loadedHere())au.currentTime=d.seekTime});
+  h("seekbackward",function(){if(loadedHere())au.currentTime=Math.max(0,au.currentTime-10)});
+  h("seekforward",function(){if(loadedHere())au.currentTime+=10});
+  h("stop",function(){au.pause();au.currentTime=0});
+}
+
+/* ---------- Eventos ---------- */
+$("panel").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;
+  var act=b.dataset.act,top=function(){$("panel").scrollTop=0};
+  if(act==="chip"){S.artist=b.dataset.a;render()}
+  else if(act==="alb"){S.alb=+b.dataset.id;S.view="album";render();top()}
+  else if(act==="back"){S.view="lib";render();top()}
+  else if(act==="playalb"){var ids=LIB.albums[S.alb].ids;playTrack(ids[0],ids)}
+  else if(act==="login")doLogin();
+  else if(act==="signout")signOut();
+  else if(act==="settings"){S.view="set";render();top()}
+  else if(act==="sync")sync();
+  else if(act==="savefolder"){
+    var id=parseFolder($("folder").value);
+    if(!id){toast("Não reconheci esse link. Copie o link da pasta no Drive.");return}
+    S.folder=id;save("folder",id);sync();
+  }
+  else if(act==="play"){
+    var i=+b.dataset.i,c=b.dataset.ctx;
+    if(i===S.cur&&loadedHere()){togglePlay()}
+    else playTrack(i,c==="album"?LIB.albums[S.alb].ids:c==="recent"?idxs(S.recent):c==="fav"?idxs(S.fav):c==="search"?S.lastRes:null);
+  }
+});
+$("panel").addEventListener("input",function(e){if(e.target.id==="q"){S.q=e.target.value;render(true)}});
+$("nav").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;render();$("panel").scrollTop=0});
+$("play").onclick=togglePlay;
+$("stop").onclick=function(){au.pause();if(loadedHere())au.currentTime=0;tick()};
+$("prev").onclick=function(){if(loadedHere()&&au.currentTime>3){au.currentTime=0}else step(-1)};
+$("next").onclick=function(){step(1)};
+$("heart").onclick=function(){
+  if(S.cur<0)return;
+  var id=LIB.tracks[S.cur].id,p=S.fav.indexOf(id);
+  if(p>-1)S.fav.splice(p,1);else S.fav.push(id);
+  save("fav",S.fav);renderPlayer();if(S.view==="fav")render();
+};
+$("seek").addEventListener("input",function(e){if(loadedHere()){au.currentTime=+e.target.value;tick()}});
+$("vol").addEventListener("input",function(e){e.target.style.setProperty("--p",e.target.value+"%");au.volume=e.target.value/100;save("vol",e.target.value)});
+var v0=load("vol",80);$("vol").value=v0;$("vol").style.setProperty("--p",v0+"%");au.volume=v0/100;
+
+function setMin(m){$("win").classList.toggle("min",m)}
+function closeApp(){au.pause();$("closed").hidden=false;try{window.close()}catch(e){}}
+$("btnMin").onclick=function(){setMin(true)};
+$("btnMax").onclick=function(){setMin(false)};
+$("rest").onclick=function(){setMin(false)};
+$("btnClose").onclick=closeApp;$("cls2").onclick=closeApp;
+$("reopen").onclick=function(){$("closed").hidden=true;setMin(false)};
+
+index();initCur();renderPlayer();render();tick();
+if(tokenNow()){if(S.folder&&old())sync();else loadCovers()}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>
