@@ -1,5 +1,5 @@
 /* Guarda o app no aparelho para abrir rápido. As músicas sempre vêm do Drive. */
-var C = "media-player-v1";
+var C = "media-player-v2";
 var FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }));
@@ -7,7 +7,7 @@ self.addEventListener("install", function (e) {
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k.indexOf("media-player-") === 0 && k !== C; }).map(function (k) { return caches.delete(k); }));
   }));
   self.clients.claim();
 });
